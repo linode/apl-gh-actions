@@ -82,10 +82,27 @@ export function previousRcTag(currentTag: string, tags: string[]): string | null
     .filter((t) => t.includes('-rc.'))
     .filter((t) => {
       const parsed = semver.parse(t)
-      return parsed?.major === currentVersion.major && parsed?.minor === currentVersion.minor
+      return (
+        parsed?.major === currentVersion.major &&
+        parsed?.minor === currentVersion.minor &&
+        parsed?.patch === currentVersion.patch
+      )
     })
+    .filter((t) => semver.lt(t, currentTag))
     .sort((a, b) => semver.rcompare(a, b))
   return sameSeries.length > 0 ? sameSeries[0] : null
+}
+
+/**
+ * Tag to use as the start point for generated release notes.
+ * For an RC this is the previous RC of the same version, falling back to the previous stable
+ * release for the first RC (without a start tag GitHub generates notes that can exceed its body limit).
+ */
+export function previousReleaseTag(tag: string, isPrerelease: boolean, tags: string[]): string | null {
+  if (isPrerelease) {
+    return previousRcTag(tag, tags) ?? previousStableTagBefore(tag, tags)
+  }
+  return previousStableTagBefore(tag, tags)
 }
 
 function tagsForReleaseSeries(tags: string[], releaseSeries: ReleaseSeries): string[] {
