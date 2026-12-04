@@ -1,6 +1,6 @@
 import { execSync } from 'child_process'
 import { config } from 'dotenv'
-import { previousRcTag, previousStableTagBefore } from './version'
+import { previousReleaseTag } from './version'
 
 export async function createGithubRelease(tag: string, isPrerelease: boolean, dryRun: boolean) {
   if (!tag) {
@@ -12,9 +12,7 @@ export async function createGithubRelease(tag: string, isPrerelease: boolean, dr
     .split('\n')
     .filter((t) => t.startsWith('v'))
 
-  const previousTag = isPrerelease
-    ? previousRcTag(tag, allTags)
-    : previousStableTagBefore(tag, allTags)
+  const previousTag = previousReleaseTag(tag, isPrerelease, allTags)
 
   const prereleaseFlag = isPrerelease ? '--prerelease' : ''
   const notesStartFlag = previousTag ? `--notes-start-tag "${previousTag}"` : ''

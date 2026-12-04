@@ -11,6 +11,7 @@ import {
     isHighestStableTag,
     nextPatchRc,
     previousRcTag,
+    previousReleaseTag,
     previousStableTag,
     previousStableTagBefore,
     promoteToStable,
@@ -175,6 +176,37 @@ describe('previousRcTag', () => {
 
   it('returns null when no previous RC tag exists', () => {
     expect(previousRcTag('v1.4.0-rc.0', ['v1.4.0-rc.0'])).toBeNull()
+  })
+
+  it('ignores RC tags from other patch versions in the same series', () => {
+    const tags = ['v1.4.1-rc.1', 'v1.4.0', 'v1.4.0-rc.6']
+    expect(previousRcTag('v1.4.1-rc.1', tags)).toBeNull()
+  })
+})
+
+describe('previousReleaseTag', () => {
+  it('returns the previous RC for a subsequent RC', () => {
+    const tags = ['v1.4.0-rc.2', 'v1.4.0-rc.1', 'v1.3.5']
+    expect(previousReleaseTag('v1.4.0-rc.2', true, tags)).toBe('v1.4.0-rc.1')
+  })
+
+  it('falls back to the previous stable tag for the first RC of a new minor', () => {
+    const tags = ['v1.4.0-rc.1', 'v1.3.5', 'v1.3.5-rc.1', 'v1.3.0', 'v1.3.0-rc.6']
+    expect(previousReleaseTag('v1.4.0-rc.1', true, tags)).toBe('v1.3.5')
+  })
+
+  it('falls back to the previous stable tag for the first RC of a patch release', () => {
+    const tags = ['v1.4.1-rc.1', 'v1.4.0', 'v1.4.0-rc.6']
+    expect(previousReleaseTag('v1.4.1-rc.1', true, tags)).toBe('v1.4.0')
+  })
+
+  it('returns the previous stable tag for a stable release', () => {
+    const tags = ['v1.4.0', 'v1.4.0-rc.2', 'v1.3.5']
+    expect(previousReleaseTag('v1.4.0', false, tags)).toBe('v1.3.5')
+  })
+
+  it('returns null when there is no prior release at all', () => {
+    expect(previousReleaseTag('v1.0.0-rc.1', true, ['v1.0.0-rc.1'])).toBeNull()
   })
 })
 

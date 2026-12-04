@@ -22180,9 +22180,15 @@ function previousRcTag(currentTag, tags) {
   if (!currentVersion) return null;
   const sameSeries = filterSemver(tags).filter((t) => t !== currentTag).filter((t) => t.includes("-rc.")).filter((t) => {
     const parsed = import_semver.default.parse(t);
-    return parsed?.major === currentVersion.major && parsed?.minor === currentVersion.minor;
-  }).sort((a, b) => import_semver.default.rcompare(a, b));
+    return parsed?.major === currentVersion.major && parsed?.minor === currentVersion.minor && parsed?.patch === currentVersion.patch;
+  }).filter((t) => import_semver.default.lt(t, currentTag)).sort((a, b) => import_semver.default.rcompare(a, b));
   return sameSeries.length > 0 ? sameSeries[0] : null;
+}
+function previousReleaseTag(tag, isPrerelease, tags) {
+  if (isPrerelease) {
+    return previousRcTag(tag, tags) ?? previousStableTagBefore(tag, tags);
+  }
+  return previousStableTagBefore(tag, tags);
 }
 
 // src/release/create-github-release.ts
@@ -22191,7 +22197,7 @@ async function createGithubRelease(tag, isPrerelease, dryRun) {
     throw new Error("RELEASE_TAG is required");
   }
   const allTags = (0, import_child_process.execSync)("git tag --sort=-v:refname", { encoding: "utf8" }).trim().split("\n").filter((t) => t.startsWith("v"));
-  const previousTag = isPrerelease ? previousRcTag(tag, allTags) : previousStableTagBefore(tag, allTags);
+  const previousTag = previousReleaseTag(tag, isPrerelease, allTags);
   const prereleaseFlag = isPrerelease ? "--prerelease" : "";
   const notesStartFlag = previousTag ? `--notes-start-tag "${previousTag}"` : "";
   console.log(`Creating GitHub release for ${tag}`);
